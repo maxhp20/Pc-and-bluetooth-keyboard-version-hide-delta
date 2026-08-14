@@ -1,0 +1,92 @@
+-- Hide Delta completely + toggle with F key
+
+local gethui = gethui or get_hidden_gui or function()
+    return game:GetService("CoreGui")
+end
+
+local UserInputService = game:GetService("UserInputService")
+local hidden = false
+local savedGuis = {}
+
+local function isDeltaGui(gui)
+    if not gui:IsA("ScreenGui") then return false end
+
+    -- Check for logo
+    local img = gui:FindFirstChildOfClass("ImageButton") or gui:FindFirstChildOfClass("ImageLabel")
+    if img then
+        local id = tostring(img.Image):lower()
+        if id:find("logo") or id:find("ninja") or id:find("delta") or id:find("hood") then
+            return true
+        end
+    end
+
+    -- Check for executor parts
+    if gui:FindFirstChild("Console")
+    or gui:FindFirstChild("Executor")
+    or gui:FindFirstChild("ScriptHub")
+    or gui:FindFirstChild("IsTween")
+    or gui:FindFirstChild("Home") then
+        return true
+    end
+
+    return false
+end
+
+local function hideDelta()
+    savedGuis = {}
+    for _, gui in pairs(gethui():GetChildren()) do
+        if isDeltaGui(gui) then
+            table.insert(savedGuis, gui)
+            gui.Enabled = false
+        end
+    end
+    hidden = true
+    print("Delta hidden (press F to show)")
+end
+
+local function showDelta()
+    for _, gui in pairs(savedGuis) do
+        if gui and gui.Parent then
+            gui.Enabled = true
+        end
+    end
+    -- Also force any new ones that appeared
+    for _, gui in pairs(gethui():GetChildren()) do
+        if isDeltaGui(gui) then
+            gui.Enabled = true
+        end
+    end
+    hidden = false
+    print("Delta shown")
+end
+
+-- Hide it right away
+hideDelta()
+
+-- Keep killing it while it's supposed to be hidden
+task.spawn(function()
+    while true do
+        task.wait(0.3)
+        if hidden then
+            for _, gui in pairs(gethui():GetChildren()) do
+                if isDeltaGui(gui) then
+                    gui.Enabled = false
+                end
+            end
+        end
+    end
+end)
+
+-- Toggle with F key
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Enum.KeyCode.F then
+        if hidden then
+            showDelta()
+        else
+            hideDelta()
+        end
+    end
+end)
+
+print("Script loaded → Delta is hidden. Press F to toggle.")
